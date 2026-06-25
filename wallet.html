@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>Exodus</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  :root {
+    --bg:        #1B1C1E;
+    --sidebar:   #141516;
+    --panel:     #222325;
+    --panel2:    #27282B;
+    --border:    rgba(255,255,255,0.06);
+    --text:      #FFFFFF;
+    --sub:       #8A8D92;
+    --green:     #01BC8D;
+    --red:       #E84142;
+    --accent:    #6C5ECF;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ── ICON SIDEBAR ── */
+  .icon-sidebar {
+    width: 64px;
+    background: var(--sidebar);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px 0;
+    border-right: 1px solid var(--border);
+    flex-shrink: 0;
+    z-index: 10;
+  }
+
+  .brand {
+    width: 36px; height: 36px;
+    margin-bottom: 28px;
+  }
+
+  /* Exodus logo SVG */
+  .brand svg { width: 36px; height: 36px; }
+
+  .nav-icons { display:flex; flex-direction:column; gap:4px; align-items:center; flex:1; }
+
+  .nav-ic {
+    width: 44px; height: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    cursor: pointer;
+    color: #555;
+    font-size: 20px;
+    transition: all 0.15s;
+    gap: 3px;
+    position: relative;
+  }
+
+  .nav-ic span.label {
+    font-size: 8px;
+    letter-spacing: 0.3px;
+    color: inherit;
+    font-weight: 500;
+  }
+
+  .nav-ic:hover { color: #aaa; background: rgba(255,255,255,0.05); }
+  .nav-ic.active { color: var(--text); background: rgba(255,255,255,0.08); }
+
+  .sidebar-bottom { margin-top: auto; display:flex; flex-direction:column; gap:4px; align-items:center; }
+
+  /* ── MAIN ── */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Top bar */
+  .topbar {
+    height: 52px;
+    background: var(--sidebar);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+
+  .topbar-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sub);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .topbar-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .live-dot {
+    width: 7px; height: 7px;
+    background: var(--green);
+    border-radius: 50%;
+    box-shadow: 0 0 6px var(--green);
+    animation: blink 2s infinite;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  .clock { font-size: 12px; color: var(--sub); }
+
+  /* Content area */
+  .content-area {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ── LEFT PANEL ── */
+  .left-panel {
+    width: 320px;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    overflow-y: auto;
+  }
+
+  .portfolio-header {
+    padding: 28px 24px 20px;
+  }
+
+  .port-label {
+    font-size: 11px;
+    color: var(--sub);
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    margin-bottom: 6px;
+  }
+
+  .port-value {
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    cursor: pointer;
+    border-radius: 6px;
+    padding: 2px 4px;
+    margin-left: -4px;
+    transition: background 0.15s;
+    display: inline-block;
+  }
+
+  .port-value:hover { background: rgba(255,255,255,0.06); }
+
+  .port-change {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 8px;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .port-hint {
+    font-size: 10px;
+    color: #444;
+    margin-top: 6px;
+  }
+
+  /* Donut chart */
+  .donut-section {
+    padding: 0 24px 24px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  #donutCanvas {
+    display: block;
+  }
+
+  /* Legend */
+  .legend {
+    width: 100%;
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .legend-row {
+    display: flex;
+    align-items: center;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.12s;
+    border-radius: 6px;
+    padding-left: 4px;
+  }
+
+  .legend-row:hover { background: rgba(255,255,255,0.04); }
+  .legend-row:last-child { border-bottom: none; }
+
+  .legend-bar {
+    width: 3px;
+    height: 28px;
+    border-radius: 2px;
+    margin-right: 12px;
+    flex-shrink: 0;
+  }
+
+  .legend-name { font-size: 13px; font-weight: 500; flex:1; }
+  .legend-sub { font-size: 11px; color: var(--sub); margin-top: 1px; }
+
+  .legend-right { text-align: right; }
+  .legend-pct { font-size: 13px; font-weight: 600; }
+  .legend-usd { font-size: 11px; color: var(--sub); margin-top: 1px; }
+
+  /* ── RIGHT PANEL ── */
+  .right-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .assets-toolbar {
+    padding: 20px 24px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .assets-title { font-size: 14px; font-weight: 600; color: var(--sub); text-transform:uppercase; letter-spacing:1px; }
+
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 12px;
+  }
+
+  .search-box input {
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    width: 160px;
+  }
+
+  .search-box input::placeholder { color: #444; }
+
+  .asset-cols {
+    display: grid;
+    grid-template-columns: 2fr 100px 1fr 1fr 1fr;
+    padding: 12px 24px;
+    font-size: 10px;
+    color: #444;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    border-bottom: 1px solid var(--border);
+    margin-top: 14px;
+    flex-shrink: 0;
+  }
+
+  .asset-cols span { display:flex; align-items:center; }
+  .asset-cols span.r { justify-content: flex-end; }
+
+  .asset-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 4px 0;
+  }
+
+  .asset-list::-webkit-scrollbar { width: 4px; }
+  .asset-list::-webkit-scrollbar-track { background: transparent; }
+  .asset-list::-webkit-scrollbar-thumb { background: #333; border-radius: 2px; }
+
+  .asset-item {
+    display: grid;
+    grid-template-columns: 2fr 100px 1fr 1fr 1fr;
+    padding: 12px 24px;
+    align-items: center;
+    cursor: pointer;
+    transition: background 0.12s;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+
+  .asset-item:hover { background: rgba(255,255,255,0.03); }
+
+  .asset-name-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .coin-icon {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .coin-label .cn { font-size: 14px; font-weight: 600; }
+  .coin-label .cs { font-size: 11px; color: var(--sub); margin-top: 1px; }
+
+  .sparkline { display: flex; align-items: center; }
+
+  .cell-r { text-align: right; }
+  .cell-name { font-size: 13px; font-weight: 600; }
+  .cell-sub { font-size: 11px; color: var(--sub); margin-top: 1px; }
+
+  .chg { font-size: 13px; font-weight: 600; }
+  .chg.pos { color: var(--green); }
+  .chg.neg { color: var(--red); }
+
+  /* Bottom bar */
+  .bottom-bar {
+    height: 44px;
+    background: var(--sidebar);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 24px;
+    flex-shrink: 0;
+  }
+
+  .btm-stat { font-size: 11px; color: var(--sub); }
+  .btm-stat span { color: var(--text); font-weight: 600; margin-left: 4px; }
+
+  /* ── MODAL ── */
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(8px);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .overlay.open { display: flex; }
+
+  .modal {
+    background: var(--panel);
+    border: 1px solid rgba(108,94,207,0.35);
+    border-radius: 16px;
+    padding: 28px;
+    width: 420px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+    animation: pop 0.18s ease;
+  }
+
+  @keyframes pop {
+    from { opacity:0; transform:scale(0.95); }
+    to   { opacity:1; transform:scale(1); }
+  }
+
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .modal-head h2 { font-size: 17px; font-weight: 700; }
+
+  .modal-x {
+    width: 28px; height: 28px;
+    background: rgba(255,255,255,0.07);
+    border-radius: 50%;
+    display: flex; align-items:center; justify-content:center;
+    cursor: pointer; font-size:13px; color: var(--sub);
+    transition: background 0.15s;
+  }
+  .modal-x:hover { background: rgba(255,255,255,0.14); color:#fff; }
+
+  .modal-sub { font-size:12px; color:var(--sub); margin-bottom:16px; }
+
+  .input-wrap {
+    display: flex;
+    align-items: center;
+    background: var(--bg);
+    border: 1px solid rgba(108,94,207,0.4);
+    border-radius: 10px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    gap: 8px;
+  }
+  .input-wrap:focus-within { border-color: var(--accent); }
+
+  .input-prefix { font-size: 22px; font-weight: 700; color: var(--sub); }
+
+  .input-wrap input {
+    background: none; border: none; outline: none;
+    color: var(--text); font-size: 22px; font-weight: 700;
+    font-family: inherit; flex: 1; width: 100%;
+  }
+
+  .modal-btn {
+    width: 100%;
+    background: linear-gradient(135deg, #6C5ECF, #8B5CF6);
+    border: none; border-radius: 10px;
+    padding: 13px;
+    color: #fff; font-size: 14px; font-weight: 700;
+    font-family: inherit; cursor: pointer;
+    transition: opacity 0.15s;
+    margin-top: 4px;
+  }
+  .modal-btn:hover { opacity: 0.88; }
+
+  .preview-list { margin-top: 20px; display: flex; flex-direction: column; gap: 8px; }
+
+  .prev-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: var(--bg);
+    border-radius: 8px;
+    border: 1px solid var(--border);
+  }
+
+  .prev-icon {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    display: flex; align-items:center; justify-content:center;
+    font-size: 12px; font-weight: 800; flex-shrink:0;
+  }
+
+  .prev-name { font-size: 12px; font-weight: 600; flex:1; }
+  .prev-right { text-align:right; }
+  .prev-qty { font-size: 13px; font-weight: 700; }
+  .prev-usd { font-size: 10px; color: var(--sub); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 60px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--green);
+    color: #000;
+    padding: 11px 22px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    z-index: 300;
+    opacity: 0;
+    transition: all 0.3s cubic-bezier(.34,1.56,.64,1);
+    white-space: nowrap;
+  }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- ICON SIDEBAR -->
+<div class="icon-sidebar">
+  <div class="brand">
+    <!-- Exodus-style X logo -->
+    <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="eg" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stop-color="#8B5CF6"/>
+          <stop offset="100%" stop-color="#6C5ECF"/>
+        </linearGradient>
+      </defs>
+      <rect width="36" height="36" rx="8" fill="url(#eg)"/>
+      <polygon points="8,8 16,18 8,28 13,28 18,21 23,28 28,28 20,18 28,8 23,8 18,15 13,8" fill="white"/>
+    </svg>
+  </div>
+
+  <div class="nav-icons">
+    <div class="nav-ic active" title="Wallet">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M21 18v1a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h14a2 2 0 012 2v1h-9a2 2 0 00-2 2v8a2 2 0 002 2h9zm-9-2h10V8H12v8zm4-2.5a1.5 1.5 0 110-3 1.5 1.5 0 010 3z"/></svg>
+      <span class="label">Wallet</span>
+    </div>
+    <div class="nav-ic" title="Exchange">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4"/><path d="M7 16V4m0 0L3 8m4-4l4 4M17 8v12m0 0l4-4m-4 4l-4-4" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      <span class="label">Exchange</span>
+    </div>
+    <div class="nav-ic" title="Buy">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      <span class="label">Buy</span>
+    </div>
+    <div class="nav-ic" title="Earn">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
+      <span class="label">Earn</span>
+    </div>
+    <div class="nav-ic" title="NFT">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      <span class="label">NFT</span>
+    </div>
+    <div class="nav-ic" title="Apps">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+      <span class="label">Apps</span>
+    </div>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div class="nav-ic" title="Settings">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      <span class="label">Settings</span>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title">Wallet</div>
+    <div class="topbar-right">
+      <div class="live-dot"></div>
+      <div class="clock" id="clock">--:--:--</div>
+    </div>
+  </div>
+
+  <div class="content-area">
+
+    <!-- LEFT PANEL -->
+    <div class="left-panel">
+      <div class="portfolio-header">
+        <div class="port-label">Valeur du portfolio</div>
+        <div class="port-value" id="portVal" onclick="openModal()" title="Cliquer pour modifier">
+          $<span id="portNum">24 831,42</span>
+        </div>
+        <div>
+          <span class="port-change" id="portChange"></span>
+        </div>
+        <div class="port-hint">↑ Cliquer pour modifier</div>
+      </div>
+
+      <div class="donut-section">
+        <canvas id="donutCanvas" width="210" height="210"></canvas>
+        <div class="legend" id="legend"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="right-panel">
+      <div class="assets-toolbar">
+        <div class="assets-title">Actifs</div>
+        <div class="search-box">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#444" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+          <input type="text" placeholder="Rechercher…" id="searchInput" oninput="filterAssets()"/>
+        </div>
+      </div>
+
+      <div class="asset-cols">
+        <span>Nom</span>
+        <span></span>
+        <span class="r">Quantité</span>
+        <span class="r">Valeur</span>
+        <span class="r">24h</span>
+      </div>
+
+      <div class="asset-list" id="assetList"></div>
+
+      <div class="bottom-bar">
+        <div class="btm-stat">Actifs :<span id="btmCount">4</span></div>
+        <div class="btm-stat">BTC :<span id="btmBtc">—</span></div>
+        <div class="btm-stat">Réseau :<span style="color:var(--green)"> En ligne</span></div>
+        <div class="btm-stat" style="margin-left:auto">v24.11.14</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay" onclick="closeOverlay(event)">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>Modifier le solde</h2>
+      <div class="modal-x" onclick="closeModal()">✕</div>
+    </div>
+    <div class="modal-sub">Solde actuel : <strong id="modalCurrent"></strong></div>
+    <div class="input-wrap">
+      <span class="input-prefix">$</span>
+      <input type="number" id="usdInput" placeholder="0.00" min="0" step="0.01"/>
+    </div>
+    <button class="modal-btn" onclick="applyTotal()">Confirmer</button>
+    <div class="preview-list" id="previewList"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Solde mis à jour</div>
+
+<script>
+// ── DATA ──
+const COINS = [
+  { id:'BTC',  name:'Bitcoin',  sym:'BTC',  icon:'₿', color:'#F7931A', bg:'#2E1F08', price:67420.50, chg:+2.41, split:0.52 },
+  { id:'ETH',  name:'Ethereum', sym:'ETH',  icon:'Ξ', color:'#627EEA', bg:'#0E1429', price:3541.20,  chg:+4.07, split:0.28 },
+  { id:'SOL',  name:'Solana',   sym:'SOL',  icon:'◎', color:'#9945FF', bg:'#1A0A2E', price:182.30,   chg:+8.73, split:0.14 },
+  { id:'USDT', name:'Tether',   sym:'USDT', icon:'₮', color:'#26A17B', bg:'#081A14', price:1.00,     chg:+0.01, split:0.06 },
+];
+
+let total = parseFloat(localStorage.getItem('exodus_total')) || 24831.42;
+
+function save() { localStorage.setItem('exodus_total', total); }
+
+// ── FORMAT ──
+function f(n, d=2) {
+  return n.toLocaleString('fr-FR', { minimumFractionDigits:d, maximumFractionDigits:d });
+}
+function fu(n) { return '$'+f(n); }
+function qty(c) { return (total*c.split)/c.price; }
+
+// ── DONUT ──
+function drawDonut() {
+  const cv = document.getElementById('donutCanvas');
+  const ctx = cv.getContext('2d');
+  const dpr = window.devicePixelRatio||1;
+  cv.width = 210*dpr; cv.height = 210*dpr;
+  cv.style.width='210px'; cv.style.height='210px';
+  ctx.scale(dpr,dpr);
+  const cx=105, cy=105, R=88, r=55;
+  ctx.clearRect(0,0,210,210);
+
+  let ang = -Math.PI/2;
+  COINS.forEach(c => {
+    const sw = c.split*2*Math.PI;
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,R,ang,ang+sw);
+    ctx.closePath();
+    ctx.fillStyle = c.color;
+    ctx.fill();
+    ang += sw;
+  });
+
+  // Gap lines
+  ang = -Math.PI/2;
+  COINS.forEach(c => {
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.lineTo(cx+Math.cos(ang)*(R+2), cy+Math.sin(ang)*(R+2));
+    ctx.strokeStyle = '#1B1C1E';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ang += c.split*2*Math.PI;
+  });
+
+  // Inner circle
+  ctx.beginPath();
+  ctx.arc(cx,cy,r,0,2*Math.PI);
+  ctx.fillStyle = '#222325';
+  ctx.fill();
+
+  // Center text
+  ctx.textAlign='center';
+  ctx.fillStyle='#fff';
+  ctx.font=`bold ${14*dpr/dpr}px -apple-system`;
+  ctx.font='bold 13px -apple-system';
+  ctx.fillText(fu(total).split(',')[0], cx, cy-6);
+  ctx.font='11px -apple-system';
+  ctx.fillStyle='#8A8D92';
+  ctx.fillText('Portfolio', cx, cy+10);
+}
+
+// ── LEGEND ──
+function renderLegend() {
+  document.getElementById('legend').innerHTML = COINS.map(c => {
+    const usd = total*c.split;
+    return `<div class="legend-row">
+      <div class="legend-bar" style="background:${c.color}"></div>
+      <div style="flex:1">
+        <div class="legend-name">${c.name}</div>
+        <div class="legend-sub">${c.sym} · ${(c.split*100).toFixed(0)}%</div>
+      </div>
+      <div class="legend-right">
+        <div class="legend-pct" style="color:${c.color}">${fu(usd)}</div>
+        <div class="legend-usd">${f(qty(c), c.id==='BTC'?5:c.id==='USDT'?2:3)} ${c.sym}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── PORTFOLIO HEADER ──
+function renderHeader() {
+  document.getElementById('portNum').textContent = f(total);
+  // random daily change for display
+  const stored = parseFloat(sessionStorage.getItem('pct')) || +(Math.random()*6-1).toFixed(2);
+  sessionStorage.setItem('pct', stored);
+  const isPos = stored>=0;
+  const pnl = total*stored/100;
+  const el = document.getElementById('portChange');
+  el.textContent = `${isPos?'▲':'▼'} ${fu(Math.abs(pnl))} (${isPos?'+':''}${stored}%) aujourd'hui`;
+  el.style.color = isPos ? '#01BC8D' : '#E84142';
+}
+
+// ── SPARKLINE ──
+function spark(c, up) {
+  const W=100, H=32;
+  const pts=20;
+  const data=[];
+  let v=up?10:22;
+  for(let i=0;i<pts;i++){
+    v+=(Math.random()-(up?.38:.62))*5;
+    v=Math.max(2,Math.min(H-2,v));
+    data.push(v);
+  }
+  const xs=i=>(i/(pts-1))*(W-4)+2;
+  const path=data.map((y,i)=>`${i?'L':'M'}${xs(i).toFixed(1)},${y.toFixed(1)}`).join('');
+  const col=up?'#01BC8D':'#E84142';
+  return `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">
+    <path d="${path}" stroke="${col}" stroke-width="1.8" stroke-linejoin="round"/>
+  </svg>`;
+}
+
+// ── ASSETS ──
+let filtered = [...COINS];
+
+function renderAssets() {
+  const list = document.getElementById('assetList');
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  filtered = COINS.filter(c => c.name.toLowerCase().includes(q)||c.sym.toLowerCase().includes(q));
+
+  list.innerHTML = filtered.map(c => {
+    const usd = total*c.split;
+    const q2 = qty(c);
+    const isPos = c.chg>=0;
+    const qStr = f(q2, c.id==='BTC'?5:c.id==='USDT'?2:3);
+    return `<div class="asset-item">
+      <div class="asset-name-wrap">
+        <div class="coin-icon" style="background:${c.bg};color:${c.color}">${c.icon}</div>
+        <div class="coin-label">
+          <div class="cn">${c.name}</div>
+          <div class="cs">${c.sym}</div>
+        </div>
+      </div>
+      <div class="sparkline">${spark(c, isPos)}</div>
+      <div class="cell-r">
+        <div class="cell-name">${qStr}</div>
+        <div class="cell-sub">${c.sym}</div>
+      </div>
+      <div class="cell-r">
+        <div class="cell-name">${fu(usd)}</div>
+        <div class="cell-sub">${fu(c.price)}</div>
+      </div>
+      <div class="cell-r">
+        <div class="chg ${isPos?'pos':'neg'}">${isPos?'+':''}${c.chg}%</div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('btmCount').textContent = ' '+COINS.length;
+  document.getElementById('btmBtc').textContent = ' '+f(qty(COINS[0]),5);
+}
+
+function filterAssets() { renderAssets(); }
+
+// ── MODAL ──
+function openModal() {
+  document.getElementById('modalCurrent').textContent = fu(total);
+  document.getElementById('usdInput').value = total.toFixed(2);
+  document.getElementById('previewList').innerHTML = '';
+  document.getElementById('overlay').classList.add('open');
+  setTimeout(()=>document.getElementById('usdInput').select(),100);
+}
+
+document.getElementById('usdInput').addEventListener('input', function(){
+  const v = parseFloat(this.value);
+  if(!v||v<=0){ document.getElementById('previewList').innerHTML=''; return; }
+  document.getElementById('previewList').innerHTML = COINS.map(c=>{
+    const usd=v*c.split;
+    const q2=(usd/c.price);
+    const qStr=f(q2, c.id==='BTC'?5:c.id==='USDT'?2:3);
+    return `<div class="prev-row">
+      <div class="prev-icon" style="background:${c.bg};color:${c.color}">${c.icon}</div>
+      <div class="prev-name">${c.name}</div>
+      <div class="prev-right">
+        <div class="prev-qty" style="color:${c.color}">${qStr} ${c.sym}</div>
+        <div class="prev-usd">${fu(usd)}</div>
+      </div>
+    </div>`;
+  }).join('');
+});
+
+document.getElementById('usdInput').addEventListener('keydown', e=>{
+  if(e.key==='Enter') applyTotal();
+  if(e.key==='Escape') closeModal();
+});
+
+function applyTotal() {
+  const v = parseFloat(document.getElementById('usdInput').value);
+  if(!v||v<=0) return;
+  total = v;
+  save();
+  renderAll();
+  closeModal();
+  showToast();
+}
+
+function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+function closeOverlay(e){ if(e.target===document.getElementById('overlay')) closeModal(); }
+
+function showToast(){
+  const t=document.getElementById('toast');
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2200);
+}
+
+// ── CLOCK ──
+function tick(){
+  const n=new Date();
+  document.getElementById('clock').textContent=
+    n.getHours().toString().padStart(2,'0')+':'+
+    n.getMinutes().toString().padStart(2,'0')+':'+
+    n.getSeconds().toString().padStart(2,'0');
+}
+setInterval(tick,1000); tick();
+
+// ── LIVE FLUCTUATION ──
+setInterval(()=>{
+  total += total*(Math.random()*0.0016-0.0008);
+  save();
+  renderHeader();
+  renderLegend();
+  drawDonut();
+  renderAssets();
+},4000);
+
+// ── SAVE ON EXIT ──
+window.addEventListener('beforeunload', save);
+
+// ── INIT ──
+function renderAll(){
+  renderHeader();
+  drawDonut();
+  renderLegend();
+  renderAssets();
+}
+renderAll();
+window.addEventListener('resize', drawDonut);
+</script>
+</body>
+</html>
